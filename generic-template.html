@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dynamic Content Template</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    /* Design Tokens */
+    :root {
+      --colors-indigo: #5856D6;
+      --colors-white: #FFFFFF;
+      --grays-gray: #8E8E93;
+      --grays-gray-2: #AEAEB2;
+      --backgrounds-primary: #FFFFFF;
+      --font-family-inter: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    body {
+      background-color: var(--colors-white);
+      font-family: var(--font-family-inter);
+      color: #000;
+    }
+
+    /* Page Container */
+    .page {
+      display: flex;
+      flex-direction: column;
+      gap: 40px;
+      align-items: center;
+      padding: 40px 20px;
+      min-height: 100vh;
+    }
+
+    /* Hero Section - flexible to accommodate any slots */
+    .hero {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      align-items: flex-start;
+      max-width: 1072px;
+      width: 100%;
+    }
+
+    .hero-title {
+      font-family: var(--font-family-inter);
+      font-size: 48px;
+      font-weight: 600;
+      line-height: 72px;
+      color: var(--colors-indigo);
+      width: 100%;
+      word-break: break-word;
+    }
+
+    .hero-subtitle {
+      font-family: var(--font-family-inter);
+      font-size: 18px;
+      font-weight: 400;
+      line-height: 28px;
+      color: #000;
+      width: 100%;
+      word-break: break-word;
+    }
+
+    /* Tab Navigation - flexible for any number of tabs */
+    .tab-navigation {
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      border: 1px solid var(--grays-gray);
+      border-radius: 4px;
+      overflow: hidden;
+      gap: 0;
+      flex-wrap: wrap;
+    }
+
+    .tab {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 16px;
+      min-width: 100px;
+      background-color: var(--backgrounds-primary);
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+      border-right: 1px solid var(--grays-gray);
+    }
+
+    .tab:last-child {
+      border-right: none;
+    }
+
+    .tab:hover {
+      opacity: 0.8;
+    }
+
+    .tab.selected {
+      background-color: var(--colors-indigo);
+    }
+
+    .tab-label {
+      font-family: var(--font-family-inter);
+      font-size: 20px;
+      font-weight: 500;
+      line-height: 30px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--grays-gray-2);
+    }
+
+    .tab.selected .tab-label {
+      color: var(--colors-white);
+    }
+
+    /* Tab Content Panels */
+    .tab-content {
+      display: none;
+      gap: 24px;
+      width: 100%;
+      max-width: 1072px;
+      margin-top: 24px;
+    }
+
+    .tab-content.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Responsive */
+    @media (max-width: 1200px) {
+      .hero {
+        max-width: 90vw;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .page {
+        gap: 24px;
+        padding: 24px 16px;
+      }
+
+      .hero {
+        gap: 16px;
+      }
+
+      .hero-title {
+        font-size: 32px;
+        line-height: 48px;
+      }
+
+      .hero-subtitle {
+        font-size: 16px;
+        line-height: 24px;
+      }
+
+      .tab-navigation {
+        width: 100%;
+      }
+
+      .tab {
+        flex: 1;
+        min-width: auto;
+      }
+
+      .tab-label {
+        font-size: 14px;
+        line-height: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page" data-section="page">
+    <!-- Hero Section -->
+    <!-- Structure: adapt based on slots present in data -->
+    <div class="hero" data-section="hero">
+      <h1 class="hero-title" data-slot="title">Page title</h1>
+      <p class="hero-subtitle" data-slot="content">
+        Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+      </p>
+      <!-- Additional slots will be inserted here dynamically -->
+    </div>
+
+    <!-- Tab Navigation -->
+    <!-- Structure: renders N tabs based on data.tab_navigation -->
+    <div class="tab-navigation" data-section="tab_navigation" data-slot="container" role="tablist">
+      <!-- Tabs are inserted dynamically via React -->
+      <button class="tab selected" data-slot="tab_1" role="tab" aria-selected="true">
+        <span class="tab-label">Tab 1</span>
+      </button>
+      <button class="tab" data-slot="tab_2" role="tab" aria-selected="false">
+        <span class="tab-label">Tab 2</span>
+      </button>
+      <button class="tab" data-slot="tab_3" role="tab" aria-selected="false">
+        <span class="tab-label">Tab 3</span>
+      </button>
+      <!-- Additional tabs insert above -->
+    </div>
+
+    <!-- Tab Content Panels (Optional) -->
+    <!-- If you want to add content per tab, structure would go here -->
+    <div data-section="tab_content">
+      <div class="tab-content active" data-tab="tab_1">
+        <!-- Content for Tab 1 -->
+      </div>
+      <div class="tab-content" data-tab="tab_2">
+        <!-- Content for Tab 2 -->
+      </div>
+      <!-- More tab content panels... -->
+    </div>
+  </div>
+
+  <script>
+    /**
+     * This script handles basic tab interaction.
+     * For full dynamic rendering, use the React component instead.
+     * 
+     * This version allows the HTML to work standalone while React
+     * handles the data fetching and dynamic rendering.
+     */
+
+    // Tab click handlers
+    document.querySelectorAll('[data-section="tab_navigation"] .tab').forEach(tab => {
+      tab.addEventListener('click', function() {
+        const tabName = this.getAttribute('data-slot');
+        
+        // Update tab selection
+        document.querySelectorAll('[data-section="tab_navigation"] .tab').forEach(t => {
+          t.classList.remove('selected');
+          t.setAttribute('aria-selected', 'false');
+        });
+        this.classList.add('selected');
+        this.setAttribute('aria-selected', 'true');
+
+        // Update tab content if present
+        const contentPanels = document.querySelectorAll('.tab-content');
+        if (contentPanels.length > 0) {
+          contentPanels.forEach(panel => {
+            panel.classList.remove('active');
+          });
+          const activePanel = document.querySelector(`[data-tab="${tabName}"]`);
+          if (activePanel) {
+            activePanel.classList.add('active');
+          }
+        }
+      });
+    });
+  </script>
+</body>
+</html>
