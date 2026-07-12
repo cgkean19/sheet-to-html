@@ -1,38 +1,14 @@
 import React, { useState, useEffect } from 'react';
 
+// REPLACE THIS with the Web App URL you copied from your Google Apps Script deployment
+const GOOGLE_SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwlc0hIfKPPvzZQFp1HTiC7jpSZ-WRA50H3kWGvIYzEU56AgzHijRGVs1mPLY4vyyF6/exec";
+
 /**
  * DynamicSheetPopulator Component
  * 
  * Universal template system that auto-discovers sections and tabs from sheet data.
  * Works with any number of tabs, sections, or pages.
- * 
- * Expected data structure:
- * {
- *   hero: {
- *     title: "Page Title",
- *     content: "Description...",
- *     // any other slots
- *   },
- *   tab_navigation: {
- *     tab_1: "Phase 1",
- *     tab_2: "Phase 2",
- *     tab_3: "Phase 3",
- *     // ... unlimited tabs
- *   },
- *   // ... any other sections
- * }
- * 
- * USAGE:
- * <DynamicSheetPopulator data={sheetData} />
- * 
- * The component automatically:
- * - Discovers all sections in the data
- * - Discovers all tabs within tab_navigation (or any section starting with "tab")
- * - Renders the hero section (if present)
- * - Renders tab navigation (if present)
- * - Can be extended for additional section types
  */
-
 export default function DynamicSheetPopulator({ data = null }) {
   const [content, setContent] = useState(data || getDefaultData());
   const [selectedTab, setSelectedTab] = useState(null);
@@ -53,19 +29,35 @@ export default function DynamicSheetPopulator({ data = null }) {
   const fetchSheetData = async () => {
     try {
       setLoading(true);
+      setError(null);
       
-      // TODO: Implement actual sheet fetch
-      // Options:
-      // 1. Fetch from published CSV: https://docs.google.com/spreadsheets/d/{ID}/export?format=csv
-      // 2. Call backend endpoint that uses Google Sheets API
-      // 3. Use Google Sheets API directly with OAuth
+      // If the user hasn't configured the URL yet, fallback to demo data
+      if (GOOGLE_SCRIPT_WEB_APP_URL === "YOUR_DEPLOYED_WEB_APP_URL_HERE") {
+        console.warn("Using demo data because GOOGLE_SCRIPT_WEB_APP_URL is not configured.");
+        const demoData = getDefaultData();
+        setContent(demoData);
+        initializeTabs(demoData);
+        setLoading(false);
+        return;
+      }
+
+      const response = await fetch(GOOGLE_SCRIPT_WEB_APP_URL);
+      if (!response.ok) {
+        throw new Error(`HTTP network error! Status: ${response.status}`);
+      }
       
-      const demoData = getDefaultData();
-      setContent(demoData);
+      const json = await response.json();
       
-      const tabSection = demoData.tab_navigation || demoData.tabs || {};
-      const firstTab = Object.keys(tabSection).sort()[0];
-      setSelectedTab(firstTab);
+      if (json.error) {
+        throw new Error(json.error);
+      }
+      
+      if (json.data) {
+        setContent(json.data);
+        initializeTabs(json.data);
+      } else {
+        throw new Error("Invalid response format received from API");
+      }
     } catch (err) {
       setError(`Failed to load content: ${err.message}`);
       console.error('Error fetching sheet data:', err);
@@ -74,45 +66,12 @@ export default function DynamicSheetPopulator({ data = null }) {
     }
   };
 
-  /**
-   * Parse Google Sheet CSV export into the expected data structure
-   * Handles sections declared as: section: "section_name"
-   */
-  const parseSheetCsv = (csvText) => {
-    const lines = csvText.trim().split('\n');
-    const result = {};
-    let currentSection = null;
-    let i = 0;
-
-    while (i < lines.length) {
-      const line = lines[i].trim();
-
-      // Look for section headers: section: "section_name"
-      if (line.includes('section:')) {
-        const match = line.match(/section:\s*"([^"]+)"/);
-        if (match) {
-          currentSection = match[1];
-          result[currentSection] = {};
-          i += 2; // Skip section and header row
-          continue;
-        }
-      }
-
-      // Parse data rows: slot_name, content
-      if (currentSection && line && !line.includes('section:')) {
-        const parts = line.split(',').map(s => s.trim().replace(/"/g, ''));
-        if (parts.length >= 2) {
-          const [slotName, slotContent] = parts;
-          if (slotName && slotContent && slotName !== 'slot_name') {
-            result[currentSection][slotName] = slotContent;
-          }
-        }
-      }
-
-      i++;
+  const initializeTabs = (dataObject) => {
+    const tabSection = dataObject.tab_navigation || dataObject.tabs || {};
+    const firstTab = Object.keys(tabSection).sort()[0];
+    if (firstTab) {
+      setSelectedTab(firstTab);
     }
-
-    return result;
   };
 
   /**
@@ -171,10 +130,6 @@ export default function DynamicSheetPopulator({ data = null }) {
   );
 }
 
-/**
- * Hero Section Component
- * Renders title + content slots
- */
 function HeroSection({ data }) {
   return (
     <div style={styles.hero} data-section="hero">
@@ -200,11 +155,6 @@ function HeroSection({ data }) {
   );
 }
 
-/**
- * Tab Navigation Component
- * Dynamically renders all tab_* entries found in the data
- * Handles any number of tabs
- */
 function TabNavigation({ data, selectedTab, onTabSelect }) {
   const tabs = Object.entries(data)
     .filter(([key]) => key.match(/^tab_\d+$/))
@@ -233,9 +183,6 @@ function TabNavigation({ data, selectedTab, onTabSelect }) {
   );
 }
 
-/**
- * Individual Tab Button
- */
 function TabButton({ tabKey, label, isSelected, onSelect }) {
   return (
     <button
@@ -253,9 +200,6 @@ function TabButton({ tabKey, label, isSelected, onSelect }) {
   );
 }
 
-/**
- * Loading State
- */
 function LoadingState() {
   return (
     <div style={styles.stateContainer}>
@@ -265,9 +209,6 @@ function LoadingState() {
   );
 }
 
-/**
- * Error State
- */
 function ErrorState({ error, onRetry }) {
   return (
     <div style={styles.errorContainer}>
@@ -280,37 +221,10 @@ function ErrorState({ error, onRetry }) {
         <div style={{ marginTop: '12px', backgroundColor: '#f5f5f5', padding: '12px', borderRadius: '4px', lineHeight: '1.6' }}>
           <ol>
             <li>
-              <strong>Publish Google Sheet as CSV:</strong>
-              <ul>
-                <li>Open your sheet</li>
-                <li>File → Share → Get shareable link (or publish)</li>
-                <li>Use URL: <code>https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/export?format=csv</code></li>
-              </ul>
+              <strong>Deploy Google Apps Script:</strong> Make sure your Google Sheets backend is deployed as a Web App configured with "Execute as: Me" and "Who has access: Anyone".
             </li>
             <li>
-              <strong>Backend API (Recommended):</strong>
-              <ul>
-                <li>Create endpoint that fetches sheet using Google Sheets API v4</li>
-                <li>Returns JSON in the format shown in debug panel</li>
-                <li>Handles authentication securely</li>
-              </ul>
-            </li>
-            <li>
-              <strong>Data Structure:</strong>
-              <pre style={styles.codeBlock}>
-{`{
-  "hero": {
-    "title": "Page Title",
-    "content": "Description..."
-  },
-  "tab_navigation": {
-    "tab_1": "Tab 1 Label",
-    "tab_2": "Tab 2 Label",
-    "tab_3": "Tab 3 Label"
-    // ... any number of tabs
-  }
-}`}
-              </pre>
+              <strong>Configure Web App URL:</strong> Update the <code>GOOGLE_SCRIPT_WEB_APP_URL</code> variable at the top of this JSX file with your live link.
             </li>
           </ol>
         </div>
@@ -322,9 +236,6 @@ function ErrorState({ error, onRetry }) {
   );
 }
 
-/**
- * Debug Panel - Shows the data structure for verification
- */
 function DebugPanel({ data }) {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -345,14 +256,11 @@ function DebugPanel({ data }) {
   );
 }
 
-/**
- * Default demo data
- */
 function getDefaultData() {
   return {
     hero: {
-      title: 'DCI Partner Onboarding',
-      content: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut et massa mi. Aliquam in hendrerit urna.'
+      title: 'DCI Partner Onboarding (Demo Mode)',
+      content: 'This demo content will display until you paste your Google Apps Script URL into the top of the JSX file.'
     },
     tab_navigation: {
       tab_1: 'Phase 1',
@@ -363,9 +271,6 @@ function getDefaultData() {
   };
 }
 
-/**
- * Styles
- */
 const styles = {
   page: {
     display: 'flex',
@@ -504,13 +409,20 @@ const styles = {
     borderRadius: '4px',
     border: '1px solid #e0e0e0',
     maxHeight: '400px',
-  },
-  codeBlock: {
-    background: '#f5f5f5',
-    padding: '8px 12px',
-    borderRadius: '4px',
-    fontSize: '12px',
-    overflow: 'auto',
-    border: '1px solid #ddd',
   }
 };
+```
+eof
+
+### Next steps to complete the link:
+1. Open the file `dynamic-sheet-populator.jsx` in your local text editor on your Mac.
+2. Select everything in that file and replace it with the new `.jsx` code generated above.
+3. At the very top of your local file on **line 5**, replace `"YOUR_DEPLOYED_WEB_APP_URL_HERE"` with the URL you got when deploying your Google Apps Script web app.
+4. Save the file, commit the change, and push it to GitHub using your Terminal:
+   ```bash
+   git add .
+   git commit -m "add live Google Sheets API url"
+   git push
+   ```
+
+Your live site on GitHub Pages will now dynamically query your Google Sheet every time the page loads! Let me know if you run into any issues during the final setup.
